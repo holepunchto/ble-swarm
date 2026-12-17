@@ -1,6 +1,8 @@
 const test = require('brittle')
 const b4a = require('b4a')
 const crypto = require('hypercore-crypto')
+const { Duplex } = require('streamx')
+const { isLinux } = require('which-runtime')
 
 const {
   TOPIC,
@@ -911,6 +913,18 @@ test('a scan cut short by a dial is no evidence a device left', async (t) => {
     tr._stopScan()
   }
   t.is(a.discovered.length, 1, 'still listed however long the radio was busy dialing')
+})
+
+test('a new channel starts the scan, except on Linux', async (t) => {
+  const backend = makeMockBluetooth()
+  const a = createSwarm(t, backend, { maxOutbound: 0 })
+  await a.start()
+
+  const tr = a.transport
+  tr._stopScan()
+  const conn = tr._onChannel(new Duplex(), false, null)
+  t.is(tr._scanning, !isLinux)
+  conn.destroy()
 })
 
 test('a scan that ran a full window completes it however it stopped', async (t) => {
