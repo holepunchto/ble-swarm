@@ -1,6 +1,7 @@
 const test = require('brittle')
 const b4a = require('b4a')
 const crypto = require('hypercore-crypto')
+const { isLinux } = require('which-runtime')
 
 const {
   TOPIC,
@@ -839,6 +840,21 @@ test('discovered lists an advertiser the link caps leave unlinked', async (t) =>
   t.is(entry.id, b.transport.server._addr)
   t.is(entry.linked, false)
   t.is(entry.publicKey, null, 'no session got as far as its key')
+})
+
+test('on Linux a peripheral with no rssi is not discovered', async (t) => {
+  const backend = makeMockBluetooth()
+  const a = createSwarm(t, backend, { maxOutbound: 0 })
+  await a.start()
+
+  const tr = a.transport
+  tr.central.emit('discover', { id: 'heard', rssi: -50 })
+  tr.central.emit('discover', { id: 'remembered', rssi: null })
+
+  t.alike(
+    a.discovered.map((entry) => entry.id),
+    isLinux ? ['heard'] : ['heard', 'remembered']
+  )
 })
 
 test('discovered marks a linked device', async (t) => {
